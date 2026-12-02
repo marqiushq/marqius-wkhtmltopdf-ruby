@@ -22,6 +22,8 @@
 # would from RubyGems, and the Gemfile line runs as printed; the others come from RubyGems.
 # PLATFORM, if set, is the gem that must be chosen (x86_64-linux, ...).
 # ZERO_CONFIG=no leaves out step 1 (Windows: libraries there cannot start the gem's commands).
+# LOCK=no leaves out step 3, for Bundler 2.4 (the newest for Ruby 2.7): where Gemfile.lock has no gem
+# for a platform that `bundle lock --add-platform` names, it keeps only the last platform named.
 # HEROKU=yes installs as Heroku's Ruby buildpack does: once Gemfile.lock holds Linux (the README's
 # lock line, as before a first deploy), a frozen install into vendor/bundle, its binstubs in
 # vendor/bundle/bin; steps 1, 2 and 5 then run on that bundle (3 ran before it, 4 cannot run frozen).
@@ -127,7 +129,7 @@ lock() { # step 3: the README's bundle lock line, as printed
     say "$line"
     sh -c "$line" >lock.log 2>&1 || { cat lock.log; fail "$line"; }
     for p in x86_64-linux aarch64-linux; do
-        grep -q "^    marqius-wkhtmltopdf (.*-$p)$" Gemfile.lock || fail "Gemfile.lock has no marqius-wkhtmltopdf for $p"
+        grep -q "^    marqius-wkhtmltopdf (.*-$p)$" Gemfile.lock || { cat lock.log Gemfile.lock; fail "Gemfile.lock has no marqius-wkhtmltopdf for $p"; }
     done
     echo "ok $lib: Gemfile.lock holds marqius-wkhtmltopdf for x86_64-linux and aarch64-linux"
 }
@@ -157,7 +159,7 @@ program_says() { # what the program says of page.html: the README's line, or on 
 
 after_heroku() { # steps 3 and 4, except on a frozen Heroku-style bundle (3 ran before it)
     [ "${HEROKU:-no}" = yes ] && return
-    lock
+    if [ "${LOCK:-yes}" = yes ]; then lock; else echo "step 3 left out (LOCK=no): $(bundle --version)"; fi
     update
 }
 
