@@ -15,8 +15,9 @@ module MarqiusWkhtmltopdf
   VERSION = "0.12.19"
 
   # The platforms with a gem that carries the program, in RubyGems' names. The Linux programs are
-  # static, so each Linux gem serves glibc and musl (Alpine) alike.
-  PLATFORMS = %w[x86_64-linux aarch64-linux arm64-darwin x64-mingw-ucrt].freeze
+  # static, so each Linux gem serves glibc and musl (Alpine) alike. Both Windows gems carry the same
+  # program: x64-mingw-ucrt for Ruby 3.1 and later, x64-mingw32 for RubyInstaller's Ruby 2.7 and 3.0.
+  PLATFORMS = %w[x86_64-linux aarch64-linux arm64-darwin x64-mingw-ucrt x64-mingw32].freeze
 
   # Raised when the gem installed here carries no program: the plain ruby gem.
   class Error < StandardError; end

@@ -17,9 +17,10 @@
 # after the README's fonts line on Debian and Ubuntu (macOS and Windows use their own fonts): every
 # word must read back as written, and the program must find a font for every letter.
 #
-# Before the gem is on RubyGems, set GEMS to the folder of the built gems: they go into each
-# project's vendor/cache, where Bundler chooses this machine's gem as it would from RubyGems, and the
-# Gemfile line runs as printed. PLATFORM, if set, is the gem that must be chosen (x86_64-linux, ...).
+# Before the gem is on RubyGems, set GEMS to the folder of the built gems (those RubyGems does not
+# serve yet): they go into each project's vendor/cache, where Bundler chooses this machine's gem as it
+# would from RubyGems, and the Gemfile line runs as printed; the others come from RubyGems.
+# PLATFORM, if set, is the gem that must be chosen (x86_64-linux, ...).
 # ZERO_CONFIG=no leaves out step 1 (Windows: libraries there cannot start the gem's commands).
 # HEROKU=yes installs as Heroku's Ruby buildpack does: once Gemfile.lock holds Linux (the README's
 # lock line, as before a first deploy), a frozen install into vendor/bundle, its binstubs in
@@ -215,12 +216,18 @@ abort "wicked_pdf runs #{WickedPdf.config[:exe_path]}" unless WickedPdf.config[:
         ! grep -q 'no font has a glyph' said.txt || fail "letters with no font on this system"
         ;;
     plain)
-        # the plain ruby gem, as Bundler installs it where no platform gem fits the lockfile
-        [ -n "${GEMS:-}" ] || continue
+        # the plain ruby gem, as Bundler installs it where no platform gem fits the lockfile: its file
+        # among GEMS, the one named by version alone (x64-mingw32's name ends in a digit too)
+        plain=
+        for f in "${GEMS:-/nowhere}"/marqius-wkhtmltopdf-*.gem; do
+            v=${f##*/marqius-wkhtmltopdf-}
+            case ${v%.gem} in *[!0-9.]*) ;; *) plain=$f ;; esac
+        done
+        [ -n "$plain" ] || { echo "plain: RubyGems serves it already, so it is not among GEMS to check"; continue; }
         dir=$work/plain
         rm -rf "$dir"
         mkdir -p "$dir"
-        GEM_HOME=$dir GEM_PATH=$dir gem install --local --no-document "$GEMS"/marqius-wkhtmltopdf-[0-9]*[0-9].gem
+        GEM_HOME=$dir GEM_PATH=$dir gem install --local --no-document "$plain"
         said=$(GEM_HOME=$dir GEM_PATH=$dir ruby -e 'require "marqius-wkhtmltopdf"
 begin
   MarqiusWkhtmltopdf.executable_path

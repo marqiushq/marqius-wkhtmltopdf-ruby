@@ -16,15 +16,23 @@ require "digest"
 require "fileutils"
 require "rubygems/package"
 require "tmpdir"
+require_relative "lib/marqius_wkhtmltopdf"
 
 HERE = __dir__
-# program in the release -> RubyGems platform
-PLATFORMS = {
-  "linux-x86_64" => "x86_64-linux",
-  "linux-arm64" => "aarch64-linux",
-  "macos-arm64" => "arm64-darwin",
-  "windows-x86_64.exe" => "x64-mingw-ucrt",
+# RubyGems platform -> the program in the release that its gem carries. Windows has two platforms
+# with one program: x64-mingw-ucrt is Ruby 3.1 and later, x64-mingw32 RubyInstaller's Ruby 2.7 and
+# 3.0. The program runs as a process of its own, so the C library Ruby was built with is no matter.
+PROGRAMS = {
+  "x86_64-linux" => "linux-x86_64",
+  "aarch64-linux" => "linux-arm64",
+  "arm64-darwin" => "macos-arm64",
+  "x64-mingw-ucrt" => "windows-x86_64.exe",
+  "x64-mingw32" => "windows-x86_64.exe",
 }.freeze
+unless PROGRAMS.keys.sort == MarqiusWkhtmltopdf::PLATFORMS.sort
+  abort "build.rb makes gems for #{PROGRAMS.keys.join(', ')}, but MarqiusWkhtmltopdf::PLATFORMS " \
+        "names #{MarqiusWkhtmltopdf::PLATFORMS.join(', ')}"
+end
 EPOCH = "1767225600" # 2026-01-01: every file's date in the gems, so that gems are reproducible
 
 # Unix: a few lines of sh start the program as wkhtmltopdf, for MarqiusWkhtmltopdf.executable_path
@@ -87,7 +95,7 @@ ENV["SOURCE_DATE_EPOCH"] = EPOCH
 FileUtils.mkdir_p(out)
 out = File.expand_path(out)
 sums = File.readlines(File.join(builds, "SHA256SUMS")).to_h { |line| line.split.reverse }
-PLATFORMS.each do |build, platform|
+PROGRAMS.each do |platform, build|
   name = "marqius-wkhtmltopdf-#{build}"
   program = File.binread(File.join(builds, name))
   abort "#{name} does not match SHA256SUMS" unless sums[name] == Digest::SHA256.hexdigest(program)
