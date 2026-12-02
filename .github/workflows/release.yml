@@ -130,10 +130,10 @@ jobs:
           # macOS (Apple silicon): the examples-macos job, so that a rehearsal can leave it out
           - { name: "Windows x64", runner: windows-2025, ruby: "3.4", platform: x64-mingw-ucrt, zero: "no" }
           # RubyInstaller's Ruby 2.7 and 3.0 are x64-mingw32, not x64-mingw-ucrt: a gem of their own.
-          # Ruby 2.7 has Bundler 2.4 at most, whose `bundle lock --add-platform A B` keeps only B where
-          # Gemfile.lock has no gem for A: the README's lock line is left out there (lock: no)
+          # Ruby 2.7's Bundler 2.4.22 also checks the README's one lock line per platform: given both
+          # platforms in one line, it and Bundler 2.5.0-2.5.15 keep only the last where Gemfile.lock lacks the other
           - { name: "Windows x64, Ruby 3.0", runner: windows-2022, ruby: "3.0", platform: x64-mingw32, zero: "no" }
-          - { name: "Windows x64, Ruby 2.7", runner: windows-2022, ruby: "2.7", platform: x64-mingw32, zero: "no", lock: "no" }
+          - { name: "Windows x64, Ruby 2.7", runner: windows-2022, ruby: "2.7", platform: x64-mingw32, zero: "no" }
     runs-on: ${{ matrix.runner }}
     defaults:
       run:
@@ -224,7 +224,6 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           ZERO_CONFIG: ${{ matrix.zero || 'yes' }}
           HEROKU: ${{ matrix.heroku || 'no' }}
-          LOCK: ${{ matrix.lock || 'yes' }}
           FRESH: ${{ needs.follow.outputs.fresh }}
         run: |
           work=$RUNNER_TEMP/work gems=$GITHUB_WORKSPACE/fresh

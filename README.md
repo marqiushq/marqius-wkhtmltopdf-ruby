@@ -24,7 +24,8 @@ Do you work on a Mac and deploy to Linux? Add Linux to your `Gemfile.lock` once:
 
 <!-- lock -->
 ```bash
-bundle lock --add-platform x86_64-linux aarch64-linux
+bundle lock --add-platform x86_64-linux
+bundle lock --add-platform aarch64-linux
 ```
 
 ## What replaces the wkhtmltopdf-binary gem?
